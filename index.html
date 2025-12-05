@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Reading App</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #e0f7fa;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --primary-btn: #00bcd4;
+            --accent-btn: #f1c40f;
+        }
+
+        body {
+            font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+            overflow: hidden;
+            transition: background-color 0.5s;
+        }
+
+        .top-controls {
+            position: absolute;
+            top: 15px;
+            width: 90%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            max-width: 600px;
+            z-index: 10;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            position: relative;
+            margin-top: 60px; /* Space for controls */
+        }
+
+        select {
+            padding: 12px;
+            font-size: 1rem;
+            border-radius: 12px;
+            border: 2px solid #b2ebf2;
+            background: white;
+            font-family: inherit;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            cursor: pointer;
+        }
+
+        .reset-link {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            text-decoration: underline;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        /* The Flashcard */
+        .flashcard-container {
+            position: relative;
+        }
+
+        .flashcard {
+            background-color: var(--card-bg);
+            border-radius: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            padding: 40px 20px;
+            min-height: 240px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            border: 4px solid #ffffff;
+        }
+
+        .flashcard:active {
+            transform: scale(0.98);
+        }
+
+        #word-text {
+            font-size: 5rem;
+            font-weight: bold;
+            margin: 0;
+            line-height: 1.2;
+        }
+
+        /* The Star Button */
+        .star-btn {
+            background: none;
+            border: none;
+            font-size: 2.5rem;
+            cursor: pointer;
+            margin-top: 15px;
+            opacity: 0.2;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        
+        .star-btn:hover {
+            transform: scale(1.2);
+            opacity: 0.6;
+        }
+
+        .star-btn.is-mastered {
+            opacity: 1;
+            filter: drop-shadow(0 0 5px gold);
+        }
+
+        /* Navigation */
+        .navigation {
+            margin-top: 25px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        button.nav-btn {
+            background-color: var(--primary-btn);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 65px;
+            height: 65px;
+            font-size: 2rem;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button.nav-btn:hover {
+            transform: translateY(-3px);
+            background-color: #00acc1;
+        }
+
+        button.nav-btn:active {
+            transform: translateY(2px);
+        }
+
+        button#speak-btn {
+            background-color: #ff7043; /* Orange for speak */
+            width: 75px;
+            height: 75px;
+            font-size: 2.5rem;
+        }
+
+        .stats {
+            margin-top: 15px;
+            color: #607d8b;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        /* Empty State */
+        .all-done {
+            display: none;
+            color: #009688;
+        }
+        
+        /* Categories in dropdown */
+        optgroup { font-weight: bold; }
+
+        @media (max-width: 600px) {
+            #word-text { font-size: 3.5rem; }
+            .nav-btn { width: 55px; height: 55px; font-size: 1.5rem; }
+            button#speak-btn { width: 65px; height: 65px; font-size: 2rem; }
+            .container { width: 95%; margin-top: 80px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-controls">
+        <select id="level-select">
+            <optgroup label="Dolch Sight Words">
+                <option value="Pre-K">Pre-K (Pre-primer)</option>
+                <option value="Kindergarten">Kindergarten (Primer)</option>
+                <option value="First Grade">First Grade</option>
+                <option value="Second Grade">Second Grade</option>
+                <option value="Third Grade">Third Grade</option>
+                <option value="Nouns">Nouns</option>
+            </optgroup>
+            <optgroup label="Fry Instant Words (By Frequency)">
+                <option value="Fry 1">Fry List 1 (1-25)</option>
+                <option value="Fry 2">Fry List 2 (26-50)</option>
+                <option value="Fry 3">Fry List 3 (51-75)</option>
+                <option value="Fry 4">Fry List 4 (76-100)</option>
+                <option value="Fry 5">Fry List 5 (101-125)</option>
+                <option value="Fry 6">Fry List 6 (126-150)</option>
+                <option value="Fry 7">Fry List 7 (151-175)</option>
+                <option value="Fry 8">Fry List 8 (176-200)</option>
+            </optgroup>
+            <optgroup label="Phonics (CVC Words)">
+                <option value="CVC A">Short 'A' (Cat, Bat)</option>
+                <option value="CVC E">Short 'E' (Hen, Bed)</option>
+                <option value="CVC I">Short 'I' (Pig, Win)</option>
+                <option value="CVC O">Short 'O' (Dog, Pot)</option>
+                <option value="CVC U">Short 'U' (Bus, Sun)</option>
+            </optgroup>
+            <optgroup label="Extras">
+                <option value="Colors">Colors</option>
+                <option value="Numbers">Numbers</option>
+                <option value="Days">Days & Months</option>
+            </optgroup>
+        </select>
+        <button class="reset-link" onclick="resetProgress()">Reset Progress for this Level</button>
+    </div>
+
+    <div class="container">
+        
+        <div class="flashcard-container">
+            <div class="flashcard" id="flashcard">
+                <div class="all-done" id="all-done-msg">
+                    <h2>🎉 Amazing! 🎉</h2>
+                    <p>You finished this list!</p>
+                </div>
+                <p id="word-text">Loading...</p>
+                <button class="star-btn" id="star-btn" title="I know this word!">⭐</button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <span id="progress-counter"></span>
+        </div>
+
+        <div class="navigation">
+            <button class="nav-btn" id="prev-btn">⬅️</button>
+            <button class="nav-btn" id="speak-btn">🔊</button>
+            <button class="nav-btn" id="next-btn">➡️</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA COLLECTIONS ---
+        const wordLists = {
+            // Dolch
+            "Pre-K": ['a', 'and', 'away', 'big', 'blue', 'can', 'come', 'down', 'find', 'for', 'funny', 'go', 'help', 'here', 'I', 'in', 'is', 'it', 'jump', 'little', 'look', 'make', 'me', 'my', 'not', 'one', 'play', 'red', 'run', 'said', 'see', 'the', 'three', 'to', 'two', 'up', 'we', 'where', 'yellow', 'you'],
+            "Kindergarten": ['all', 'am', 'are', 'at', 'ate', 'be', 'black', 'brown', 'but', 'came', 'did', 'do', 'eat', 'four', 'get', 'good', 'have', 'he', 'into', 'like', 'must', 'new', 'no', 'now', 'on', 'our', 'out', 'please', 'pretty', 'ran', 'ride', 'saw', 'say', 'she', 'so', 'soon', 'that', 'there', 'they', 'this', 'too', 'under', 'want', 'was', 'well', 'went', 'what', 'white', 'who', 'will', 'with', 'yes'],
+            "First Grade": ['after', 'again', 'an', 'any', 'as', 'ask', 'by', 'could', 'every', 'fly', 'from', 'give', 'giving', 'had', 'has', 'her', 'him', 'his', 'how', 'just', 'know', 'let', 'live', 'may', 'of', 'old', 'once', 'open', 'over', 'put', 'round', 'some', 'stop', 'take', 'thank', 'them', 'then', 'think', 'walk', 'were', 'when'],
+            "Second Grade": ['always', 'around', 'because', 'been', 'before', 'best', 'both', 'buy', 'call', 'cold', 'does', 'don\'t', 'fast', 'first', 'five', 'found', 'gave', 'goes', 'green', 'its', 'made', 'many', 'off', 'or', 'pull', 'read', 'right', 'sing', 'sit', 'sleep', 'tell', 'their', 'these', 'those', 'upon', 'us', 'use', 'very', 'wash', 'which', 'why', 'wish', 'work', 'would', 'write', 'your'],
+            "Third Grade": ['about', 'better', 'bring', 'carry', 'clean', 'cut', 'done', 'draw', 'drink', 'eight', 'fall', 'far', 'full', 'got', 'grow', 'hold', 'hot', 'hurt', 'if', 'keep', 'kind', 'laugh', 'light', 'long', 'much', 'myself', 'never', 'only', 'own', 'pick', 'seven', 'shall', 'show', 'six', 'small', 'start', 'ten', 'today', 'together', 'try', 'warm'],
+            "Nouns": ['apple', 'baby', 'back', 'ball', 'bear', 'bed', 'bell', 'bird', 'birthday', 'boat', 'box', 'boy', 'bread', 'brother', 'cake', 'car', 'cat', 'chair', 'chicken', 'children', 'Christmas', 'coat', 'corn', 'cow', 'day', 'dog', 'doll', 'door', 'duck', 'egg', 'eye', 'farm', 'farmer', 'father', 'feet', 'fire', 'fish', 'floor', 'flower', 'game', 'garden', 'girl', 'goodbye', 'grass', 'ground', 'hand', 'head', 'hill', 'home', 'horse', 'house', 'kitty', 'leg', 'letter', 'man', 'men', 'milk', 'money', 'morning', 'mother', 'name', 'nest', 'night', 'paper', 'party', 'picture', 'pig', 'rabbit', 'rain', 'ring', 'robin', 'Santa Claus', 'school', 'seed', 'sheep', 'shoe', 'sister', 'snow', 'song', 'squirrel', 'stick', 'street', 'sun', 'table', 'thing', 'time', 'top', 'toy', 'tree', 'watch', 'water', 'way', 'wind', 'window', 'wood'],
+            
+            // Fry Instant Words (First 100)
+            "Fry 1": ['the', 'of', 'and', 'a', 'to', 'in', 'is', 'you', 'that', 'it', 'he', 'was', 'for', 'on', 'are', 'as', 'with', 'his', 'they', 'I', 'at', 'be', 'this', 'have', 'from'],
+            "Fry 2": ['or', 'one', 'had', 'by', 'word', 'but', 'not', 'what', 'all', 'were', 'we', 'when', 'your', 'can', 'said', 'there', 'use', 'an', 'each', 'which', 'she', 'do', 'how', 'their', 'if'],
+            "Fry 3": ['will', 'up', 'other', 'about', 'out', 'many', 'then', 'them', 'these', 'so', 'some', 'her', 'would', 'make', 'like', 'him', 'into', 'time', 'has', 'look', 'two', 'more', 'write', 'go', 'see'],
+            "Fry 4": ['number', 'no', 'way', 'could', 'people', 'my', 'than', 'first', 'water', 'been', 'call', 'who', 'oil', 'its', 'now', 'find', 'long', 'down', 'day', 'did', 'get', 'come', 'made', 'may', 'part'],
+            
+            // Fry Instant Words (Second 100 - NEWLY ADDED)
+            "Fry 5": ['around', 'form', 'three', 'small', 'set', 'put', 'end', 'does', 'another', 'well', 'large', 'must', 'big', 'even', 'such', 'because', 'turn', 'here', 'why', 'asked', 'went', 'men', 'read', 'need', 'land'],
+            "Fry 6": ['different', 'home', 'us', 'move', 'try', 'kind', 'hand', 'picture', 'again', 'change', 'off', 'play', 'spell', 'air', 'away', 'animal', 'house', 'point', 'page', 'letter', 'mother', 'answer', 'found', 'study', 'still'],
+            "Fry 7": ['learn', 'should', 'America', 'world', 'high', 'every', 'near', 'add', 'food', 'between', 'own', 'below', 'country', 'plant', 'last', 'school', 'father', 'keep', 'tree', 'never', 'start', 'city', 'earth', 'eyes', 'light'],
+            "Fry 8": ['thought', 'head', 'under', 'story', 'saw', 'left', 'don\'t', 'few', 'while', 'along', 'might', 'close', 'something', 'seem', 'next', 'hard', 'open', 'example', 'begin', 'life', 'always', 'those', 'both', 'paper', 'together'],
+            
+            // Phonics CVC (Consonant Vowel Consonant)
+            "CVC A": ['cat', 'bat', 'hat', 'mat', 'rat', 'sat', 'can', 'fan', 'man', 'pan', 'van', 'cap', 'map', 'nap', 'tap', 'dad', 'mad', 'sad', 'bag', 'tag', 'wag'],
+            "CVC E": ['bed', 'fed', 'red', 'led', 'wed', 'den', 'hen', 'men', 'pen', 'ten', 'jet', 'net', 'pet', 'wet', 'leg', 'beg', 'peg', 'web', 'yes'],
+            "CVC I": ['big', 'dig', 'fig', 'pig', 'wig', 'bin', 'fin', 'pin', 'tin', 'win', 'dip', 'lip', 'sip', 'tip', 'zip', 'bit', 'fit', 'hit', 'kit', 'sit'],
+            "CVC O": ['box', 'fox', 'cot', 'dot', 'hot', 'lot', 'pot', 'dog', 'fog', 'hog', 'jog', 'log', 'hop', 'mop', 'pop', 'top', 'cob', 'sob', 'job'],
+            "CVC U": ['bug', 'dug', 'hug', 'jug', 'mug', 'rug', 'bun', 'fun', 'run', 'sun', 'bus', 'cup', 'pup', 'cut', 'hut', 'nut', 'tub', 'rub', 'mud'],
+            
+            // Extras
+            "Colors": ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black', 'white', 'gray', 'brown'],
+            "Numbers": ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'twenty', 'thirty', 'fifty', 'hundred'],
+            "Days": ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+        };
+
+        // --- STATE & STORAGE KEYS ---
+        let currentLevel = "Pre-K";
+        let activeWords = [];
+        let currentIndex = 0;
+        
+        // We use a unique storage key per level so progress is saved individually
+        function getStorageKey(level) {
+            return 'mastered_' + level.replace(/\s/g, '');
+        }
+
+        // --- ELEMENTS ---
+        const wordText = document.getElementById('word-text');
+        const levelSelect = document.getElementById('level-select');
+        const starBtn = document.getElementById('star-btn');
+        const flashcard = document.getElementById('flashcard');
+        const allDoneMsg = document.getElementById('all-done-msg');
+        const progressCounter = document.getElementById('progress-counter');
+
+        // --- FUNCTIONS ---
+
+        function init() {
+            // Restore last used level
+            const savedLevel = localStorage.getItem('lastLevel_v2');
+            if (savedLevel && wordLists[savedLevel]) {
+                currentLevel = savedLevel;
+                levelSelect.value = currentLevel;
+            }
+            loadLevel();
+        }
+
+        function loadLevel() {
+            currentLevel = levelSelect.value;
+            localStorage.setItem('lastLevel_v2', currentLevel);
+            
+            // Get mastered words for THIS specific level
+            const mastered = JSON.parse(localStorage.getItem(getStorageKey(currentLevel))) || [];
+            
+            // Filter words
+            const fullList = wordLists[currentLevel];
+            activeWords = fullList.filter(word => !mastered.includes(word));
+            
+            // Shuffle
+            activeWords = activeWords.sort(() => Math.random() - 0.5);
+            
+            currentIndex = 0;
+            displayWord();
+        }
+
+        function displayWord() {
+            if (activeWords.length === 0) {
+                showVictory();
+                return;
+            }
+
+            allDoneMsg.style.display = 'none';
+            wordText.style.display = 'block';
+            starBtn.style.display = 'block';
+            
+            wordText.textContent = activeWords[currentIndex];
+            starBtn.classList.remove('is-mastered'); 
+            
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = wordLists[currentLevel].length;
+            const remaining = activeWords.length;
+            const masteredCount = total - remaining;
+            progressCounter.textContent = `Mastered: ${masteredCount} / ${total}`;
+        }
+
+        function nextWord() {
+            if (activeWords.length === 0) return;
+            currentIndex++;
+            if (currentIndex >= activeWords.length) currentIndex = 0;
+            displayWord();
+        }
+
+        function prevWord() {
+            if (activeWords.length === 0) return;
+            currentIndex--;
+            if (currentIndex < 0) currentIndex = activeWords.length - 1;
+            displayWord();
+        }
+
+        function speakWord() {
+            if (activeWords.length === 0) return;
+            const utterance = new SpeechSynthesisUtterance(activeWords[currentIndex]);
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function toggleMastery() {
+            if (activeWords.length === 0) return;
+
+            const currentWord = activeWords[currentIndex];
+            
+            // Visual fun
+            confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 }, colors: ['#FFD700', '#FFA500'] });
+
+            // Save to storage
+            const key = getStorageKey(currentLevel);
+            let mastered = JSON.parse(localStorage.getItem(key)) || [];
+            mastered.push(currentWord);
+            localStorage.setItem(key, JSON.stringify(mastered));
+
+            // Remove from active array
+            activeWords.splice(currentIndex, 1);
+
+            if (currentIndex >= activeWords.length) currentIndex = 0;
+
+            displayWord();
+        }
+
+        function showVictory() {
+            wordText.style.display = 'none';
+            starBtn.style.display = 'none';
+            allDoneMsg.style.display = 'block';
+            progressCounter.textContent = "Complete!";
+            
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        function resetProgress() {
+            if(confirm(`Reset progress for "${currentLevel}"?`)) {
+                localStorage.removeItem(getStorageKey(currentLevel));
+                loadLevel();
+            }
+        }
+
+        // --- EVENTS ---
+        document.getElementById('next-btn').addEventListener('click', nextWord);
+        document.getElementById('prev-btn').addEventListener('click', prevWord);
+        document.getElementById('speak-btn').addEventListener('click', speakWord);
+        starBtn.addEventListener('click', toggleMastery);
+        flashcard.addEventListener('click', speakWord);
+        levelSelect.addEventListener('change', loadLevel);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextWord();
+            if (e.key === 'ArrowLeft') prevWord();
+            if (e.key === ' ') { e.preventDefault(); speakWord(); }
+            if (e.key === 'Enter') toggleMastery();
+        });
+
+        init();
+    </script>
+</body>
+</html>
